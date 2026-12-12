@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local Git identity (author, committer, dates)
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
