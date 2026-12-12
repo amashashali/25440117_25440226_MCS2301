@@ -1,0 +1,51 @@
+(* MiniLang grammar
+   Variant: d1 = 7, d2 = 6, so ^ is left-associative and % is included.
+
+   Notation: = defines a rule, | separates alternatives, [ ] is optional,
+   { } is zero or more times, ( ) groups, - means "except", ; ends a rule.
+   Rules run from lowest to highest precedence. *)
+
+Program    = Expr EOF ;
+
+(* let, let fun and if: lowest precedence, so each body extends as far
+   to the right as possible. *)
+Expr       = "let" IDENT "=" Expr "in" Expr
+           | "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
+           | "if" Expr "then" Expr "else" Expr
+           | Or ;
+
+(* Boolean operators: or and and are left-associative, not is a prefix. *)
+Or         = Or "or" And | And ;
+And        = And "and" Not | Not ;
+Not        = "not" Not | Comparison ;
+
+(* Non-associative: at most one comparison operator, so 1 < 2 < 3 is
+   a syntax error. *)
+Comparison = Additive [ ( "<" | "==" ) Additive ] ;
+
+(* Arithmetic: every level is left-associative, including ^. *)
+Additive   = Additive ( "+" | "-" ) Term | Term ;
+Term       = Term ( "*" | "/" | "%" ) Power | Power ;
+Power      = Power "^" Primary | Primary ;
+
+Primary    = INT
+           | "true"
+           | "false"
+           | IDENT
+           | IDENT "(" Expr ")"
+           | "(" Expr ")" ;
+
+(* Tokens. Spaces, newlines and comments (# to end of line) may appear
+   between tokens. The lexer always takes the longest possible token.
+   EOF is the end of the input. *)
+INT        = Digit { Digit } ;
+IDENT      = ( Letter { Letter | Digit | "_" } ) - Keyword ;
+Keyword    = "let" | "in" | "fun" | "if" | "then" | "else"
+           | "true" | "false" | "and" | "or" | "not" ;
+Letter     = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j"
+           | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t"
+           | "u" | "v" | "w" | "x" | "y" | "z"
+           | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J"
+           | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T"
+           | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+Digit      = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
