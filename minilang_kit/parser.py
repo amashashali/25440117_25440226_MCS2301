@@ -9,7 +9,8 @@ call itself forever, so each one is rewritten as a loop:
 The loop puts the tree built so far on the left of each new node, which
 keeps the operators left-associative.
 """
-from .ast_nodes import BinOp, Bool, Call, FunDef, If, Let, Node, Not, Num, Var
+from .ast_nodes import (BinOp, Bool, Call, FunDef, If, Let, Max, Node, Not,
+                        Num, Var)
 from .errors import ParseError
 from .lexer import Token, tokenize
 
@@ -147,7 +148,7 @@ class Parser:
 
     def parse_primary(self) -> Node:
         """Primary = INT | "true" | "false" | IDENT | IDENT "(" Expr ")"
-                   | "(" Expr ")"
+                   | "max" "(" Expr "," Expr ")" | "(" Expr ")"
         """
         tok = self.peek()
         if self.match("INT"):
@@ -162,6 +163,13 @@ class Parser:
                 self.expect("OP", ")")
                 return Call(tok.value, arg)
             return Var(tok.value)
+        if self.match("KEYWORD", "max"):
+            self.expect("OP", "(")
+            left = self.parse_expr()
+            self.expect("OP", ",")
+            right = self.parse_expr()
+            self.expect("OP", ")")
+            return Max(left, right)
         if self.match("OP", "("):
             expr = self.parse_expr()
             self.expect("OP", ")")
