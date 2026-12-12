@@ -1,22 +1,44 @@
-# MiniLang starter kit (Python)
+# 25440117_25440226_MCS2301
 
-MCS2301 Principles of Programming Languages. Python 3.10 or later, standard library only.
+MCS2301 Principles of Programming Languages. MiniLang in Python 3.10 or later, standard library only.
 
-## What is provided
+## Members
+
+| Name | Index number | Email |
+|---|---|---|
+| S. S. Hewawellalage | 25440117 | sandul.sanjitha@gmail.com |
+| N. A. S. De Silva | 25440226 | amashashalindi@gmail.com |
+
+Video (unlisted): [YouTube URL]
+
+## Variant
+
+d1 = 7 and d2 = 6.
+
+- `^` is left-associative, so `2 ^ 3 ^ 2` means `(2 ^ 3) ^ 2`.
+- Construct A: built-in `max(e1, e2)`, function-call syntax, `int × int → int`.
+- Construct B: modulo `e1 % e2`, same level and associativity as `*` and `/`, `int × int → int`.
+
+The three Task 1 test sentences are:
+
+    2 ^ 3 ^ 2 - 4 - 1 * 7
+    max(1 + 2, 3) * 2
+    7 % 3 * 2 + 1
+
+## Files
 
 | File | Contents |
 |---|---|
-| `minilang.py` | Command-line entry point (`run`, `ast`, `check`), already in the required format |
-| `minilang_kit/lexer.py` | Complete lexer with line:column positions and `#` comments |
-| `minilang_kit/ast_nodes.py` | AST node classes; `sexp()` prints the required S-expression |
-| `minilang_kit/errors.py` | `ParseError`, `TypeCheckError`, `RuntimeErrorML`, which print the required one-line messages |
-| `minilang_kit/parser.py` | Parser skeleton with token helpers (`peek`, `match`, `expect`); **you write the grammar methods** |
-| `minilang_kit/typechecker.py` | **To be written** (Task 3) |
-| `minilang_kit/interpreter.py` | **To be written** (Task 4) |
-| `run_tests.py` | Test runner; also writes `results.txt` |
-| `tests/public/` | The five public test programs |
+| `minilang.py` | Command-line entry point (`run`, `ast`, `check`) |
+| `minilang_kit/` | Lexer, parser, type checker and interpreter |
+| `variant.txt` | d1 and d2, one per line |
+| `grammar.ebnf` | Task 1 grammar, including `max` and `%` |
+| `parse_tree.txt` | The three parse trees, one per line |
+| `tests/` | Test programs with `# expect` comments |
+| `run_tests.py` | Test runner; writes `results.txt` |
+| `results.txt` | Actual output of every test |
 
-You may extend or replace any of these files.
+`max` is a keyword and a `Primary` alternative, so it binds as tightly as a function call. `%` is at the same level as `*` and `/`. Until a part is implemented, the matching command prints `NOT IMPLEMENTED: ...`.
 
 ## Commands
 
@@ -25,11 +47,9 @@ You may extend or replace any of these files.
     python minilang.py run FILE --scope=static
     python minilang.py run FILE --scope=dynamic
 
-Until you implement a part, the command prints `NOT IMPLEMENTED: ...`.
+## Tests
 
-## Writing test programs
-
-Put the expected output in comments at the top of each `.ml` file, one line per command:
+Each `.ml` file puts the expected output in comments at the top, one line per command:
 
     # expect ast: (+ 1 (* 2 3))
     # expect check: OK
@@ -37,15 +57,8 @@ Put the expected output in comments at the top of each `.ml` file, one line per 
     # expect dynamic: 7
     1 + 2 * 3
 
-Keys are `ast`, `check`, `static` and `dynamic`. For errors, the expected text only has to be the start of the output, so `# expect check: TYPE ERROR` accepts any type-error message, and `# expect ast: PARSE ERROR at 3:11` accepts any wording of the expected token. Comment lines count when line numbers are reported.
+    python run_tests.py
+    python run_tests.py tests/public
+    python run_tests.py tests/own
 
-## Running the tests
-
-    python run_tests.py                 # every .ml file under tests/
-    python run_tests.py tests/public    # one folder only
-
-The runner prints PASS or FAIL for each expectation and writes every command and its actual output to `results.txt`, which you submit in your repository.
-
-## Variant notes
-
-Your group implements two extra constructs (A from d1, B from d2; see the assignment sheet). The lexer already produces the tokens for every variant (`%`, `<=`, `!=`, `,` and `-`). The words `xor` and `max` come out as `IDENT` tokens; add the one you need to `VARIANT_KEYWORDS` in `lexer.py` if you want it treated as a keyword. `Neg` and `Max` nodes are provided for variants 0/5 and 2/7; the other variants use `BinOp`.
+`run_tests.py` prints PASS or FAIL for each expectation and writes every command and its actual output to `results.txt`.

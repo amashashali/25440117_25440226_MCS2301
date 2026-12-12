@@ -1,5 +1,6 @@
 (* MiniLang grammar
-   Variant: d1 = 7, d2 = 6, so ^ is left-associative and % is included.
+   Variant: d1 = 7, d2 = 6, so ^ is left-associative and the extra
+   constructs are max(e1, e2) and %.
 
    Notation: = defines a rule, | separates alternatives, [ ] is optional,
    { } is zero or more times, ( ) groups, - means "except", ; ends a rule.
@@ -33,6 +34,7 @@ Primary    = INT
            | "false"
            | IDENT
            | IDENT "(" Expr ")"
+           | "max" "(" Expr "," Expr ")"
            | "(" Expr ")" ;
 
 (* Tokens. Spaces, newlines and comments (# to end of line) may appear
@@ -41,7 +43,7 @@ Primary    = INT
 INT        = Digit { Digit } ;
 IDENT      = ( Letter { Letter | Digit | "_" } ) - Keyword ;
 Keyword    = "let" | "in" | "fun" | "if" | "then" | "else"
-           | "true" | "false" | "and" | "or" | "not" ;
+           | "true" | "false" | "and" | "or" | "not" | "max" ;
 Letter     = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j"
            | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t"
            | "u" | "v" | "w" | "x" | "y" | "z"
