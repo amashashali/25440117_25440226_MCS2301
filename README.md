@@ -25,20 +25,38 @@ The three Task 1 test sentences are:
     max(1 + 2, 3) * 2
     7 % 3 * 2 + 1
 
-## Files
+## Parse trees
+
+`parse_tree.txt` has one bracketed tree per line, in the same order as the sentences above.
+
+1. `2 ^ 3 ^ 2 - 4 - 1 * 7`
+2. `max(1 + 2, 3) * 2`
+3. `7 % 3 * 2 + 1`
+
+Line 2 is the tree for `max(1 + 2, 3) * 2`. `max` is a keyword and a `Primary` alternative, so it binds as tightly as a function call.
+
+## Files in the repository
 
 | File | Contents |
 |---|---|
+| `.gitignore` | Python bytecode, virtual environments, `.env`, and OS files |
+| `README.md` | This file |
 | `minilang.py` | Command-line entry point (`run`, `ast`, `check`) |
-| `minilang_kit/` | Lexer, parser, type checker and interpreter |
-| `variant.txt` | d1 and d2, one per line |
+| `minilang_kit/lexer.py` | Lexer; `max` is a keyword |
+| `minilang_kit/parser.py` | Recursive-descent parser, including `max`, `%` and left-associative `^` |
+| `minilang_kit/ast_nodes.py` | AST node classes; `sexp()` prints the required S-expression |
+| `minilang_kit/errors.py` | `ParseError`, `TypeCheckError`, `RuntimeErrorML` |
+| `minilang_kit/typechecker.py` | Stub; `check` still prints `NOT IMPLEMENTED` |
+| `minilang_kit/interpreter.py` | Stub; `run` still prints `NOT IMPLEMENTED` |
+| `variant.txt` | d1 and d2, one per line: `7` then `6` |
 | `grammar.ebnf` | Task 1 grammar, including `max` and `%` |
 | `parse_tree.txt` | The three parse trees, one per line |
-| `tests/` | Test programs with `# expect` comments |
 | `run_tests.py` | Test runner; writes `results.txt` |
-| `results.txt` | Actual output of every test |
+| `tests/public/` | The five public test programs |
+| `tests/own/01_parse_error_chained_comparison.ml` | Parse error: chained comparison |
+| `tests/own/02_parse_error_missing_paren.ml` | Parse error: missing `)` in `let fun` |
 
-`max` is a keyword and a `Primary` alternative, so it binds as tightly as a function call. `%` is at the same level as `*` and `/`. Until a part is implemented, the matching command prints `NOT IMPLEMENTED: ...`.
+Left-recursive rules (`or`, `and`, `+` `-`, `*` `/` `%`, `^`) are loops, so each operator stays left-associative. `ast` prints the S-expression. Because `max` is a keyword, `max(...)` always means the built-in. No variable or function can be called `max`.
 
 ## Commands
 
@@ -46,6 +64,12 @@ The three Task 1 test sentences are:
     python minilang.py check FILE
     python minilang.py run FILE --scope=static
     python minilang.py run FILE --scope=dynamic
+
+For `max(1 + 2, 3) * 2`:
+
+    python minilang.py ast try.ml
+
+this prints `(* (max (+ 1 2) 3) 2)`.
 
 ## Tests
 
