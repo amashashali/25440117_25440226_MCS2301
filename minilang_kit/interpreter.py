@@ -108,6 +108,10 @@ def apply_operator(op: str, a: int, b: int):
             return a * b
         case "/":
             return divide(a, b)
+        case "%":
+            if b == 0:
+                raise RuntimeErrorML("modulo by zero")
+            return a - b * divide(a, b)        # takes the sign of a
         case "^":
             if b < 0:
                 raise RuntimeErrorML("negative exponent")
