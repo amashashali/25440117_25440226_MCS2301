@@ -1,0 +1,372 @@
+=== tests/own/01_parse_error_chained_comparison.ml
+# Comparisons are non-associative, so a second < is not allowed
+# expect ast: PARSE ERROR at 4:7
+let x = 2 in
+1 < x < 3
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/01_parse_error_chained_comparison.ml
+PARSE ERROR at 4:7: expected eof
+[PASS] expected: PARSE ERROR at 4:7
+
+=== tests/own/02_parse_error_missing_paren.ml
+# Missing ')' after the parameter of a function
+# expect ast: PARSE ERROR at 3:16
+let fun half(n = n / 2 in
+half(10)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/02_parse_error_missing_paren.ml
+PARSE ERROR at 3:16: expected )
+[PASS] expected: PARSE ERROR at 3:16
+
+=== tests/own/03_type_error_bool_argument.ml
+# A function takes an int, but 3 < 4 is a bool
+# expect ast: (fun double n (* n 2) (call double (< 3 4)))
+# expect check: TYPE ERROR: argument of 'double' must be int, found bool
+let fun double(n) = n * 2 in
+double(3 < 4)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/03_type_error_bool_argument.ml
+(fun double n (* n 2) (call double (< 3 4)))
+[PASS] expected: (fun double n (* n 2) (call double (< 3 4)))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/03_type_error_bool_argument.ml
+TYPE ERROR: argument of 'double' must be int, found bool
+[PASS] expected: TYPE ERROR: argument of 'double' must be int, found bool
+
+=== tests/own/04_type_error_recursion.ml
+# Functions are not recursive, so sum is not visible in its own body
+# expect ast: (fun sum n (if (< n 1) 0 (+ n (call sum (- n 1)))) (call sum 3))
+# expect check: TYPE ERROR: undeclared function 'sum'
+let fun sum(n) = if n < 1 then 0 else n + sum(n - 1) in
+sum(3)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/04_type_error_recursion.ml
+(fun sum n (if (< n 1) 0 (+ n (call sum (- n 1)))) (call sum 3))
+[PASS] expected: (fun sum n (if (< n 1) 0 (+ n (call sum (- n 1)))) (call sum 3))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/04_type_error_recursion.ml
+TYPE ERROR: undeclared function 'sum'
+[PASS] expected: TYPE ERROR: undeclared function 'sum'
+
+=== tests/own/05_type_error_max_bool.ml
+# Both arguments of max must be ints
+# expect ast: (max (% 7 2) true)
+# expect check: TYPE ERROR: second argument of 'max' must be int, found bool
+max(7 % 2, true)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/05_type_error_max_bool.ml
+(max (% 7 2) true)
+[PASS] expected: (max (% 7 2) true)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/05_type_error_max_bool.ml
+TYPE ERROR: second argument of 'max' must be int, found bool
+[PASS] expected: TYPE ERROR: second argument of 'max' must be int, found bool
+
+=== tests/own/06_test_sentence_power.ml
+# Test sentence 1: ^ is left-associative, so this is ((2 ^ 3) ^ 2 - 4) - 1 * 7
+# expect ast: (- (- (^ (^ 2 3) 2) 4) (* 1 7))
+# expect check: OK
+# expect static: 53
+# expect dynamic: 53
+2 ^ 3 ^ 2 - 4 - 1 * 7
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/06_test_sentence_power.ml
+(- (- (^ (^ 2 3) 2) 4) (* 1 7))
+[PASS] expected: (- (- (^ (^ 2 3) 2) 4) (* 1 7))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/06_test_sentence_power.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/06_test_sentence_power.ml --scope=static
+53
+[PASS] expected: 53
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/06_test_sentence_power.ml --scope=dynamic
+53
+[PASS] expected: 53
+
+=== tests/own/07_test_sentence_max.ml
+# Test sentence 2: construct A, max
+# expect ast: (* (max (+ 1 2) 3) 2)
+# expect check: OK
+# expect static: 6
+# expect dynamic: 6
+max(1 + 2, 3) * 2
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/07_test_sentence_max.ml
+(* (max (+ 1 2) 3) 2)
+[PASS] expected: (* (max (+ 1 2) 3) 2)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/07_test_sentence_max.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/07_test_sentence_max.ml --scope=static
+6
+[PASS] expected: 6
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/07_test_sentence_max.ml --scope=dynamic
+6
+[PASS] expected: 6
+
+=== tests/own/08_test_sentence_modulo.ml
+# Test sentence 3: construct B, %, at the same level as *
+# expect ast: (+ (* (% 7 3) 2) 1)
+# expect check: OK
+# expect static: 3
+# expect dynamic: 3
+7 % 3 * 2 + 1
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/08_test_sentence_modulo.ml
+(+ (* (% 7 3) 2) 1)
+[PASS] expected: (+ (* (% 7 3) 2) 1)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/08_test_sentence_modulo.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/08_test_sentence_modulo.ml --scope=static
+3
+[PASS] expected: 3
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/08_test_sentence_modulo.ml --scope=dynamic
+3
+[PASS] expected: 3
+
+=== tests/own/09_negative_division.ml
+# / rounds toward zero (-3) and % takes the sign of its left operand (-1)
+# expect ast: (let a (- 0 7) (+ (* (/ a 2) 10) (% a 2)))
+# expect check: OK
+# expect static: -31
+# expect dynamic: -31
+let a = 0 - 7 in
+a / 2 * 10 + a % 2
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/09_negative_division.ml
+(let a (- 0 7) (+ (* (/ a 2) 10) (% a 2)))
+[PASS] expected: (let a (- 0 7) (+ (* (/ a 2) 10) (% a 2)))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/09_negative_division.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/09_negative_division.ml --scope=static
+-31
+[PASS] expected: -31
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/09_negative_division.ml --scope=dynamic
+-31
+[PASS] expected: -31
+
+=== tests/own/10_scoping_parameter.ml
+# A caller's parameter has the same name as a variable used in addn.
+# Static: addn uses n = 100. Dynamic: addn uses n = 5, the parameter of twice.
+# expect ast: (let n 100 (fun addn x (+ x n) (fun twice n (* (call addn n) 2) (call twice 5))))
+# expect check: OK
+# expect static: 210
+# expect dynamic: 20
+let n = 100 in
+let fun addn(x) = x + n in
+let fun twice(n) = addn(n) * 2 in
+twice(5)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/10_scoping_parameter.ml
+(let n 100 (fun addn x (+ x n) (fun twice n (* (call addn n) 2) (call twice 5))))
+[PASS] expected: (let n 100 (fun addn x (+ x n) (fun twice n (* (call addn n) 2) (call twice 5))))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/10_scoping_parameter.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/10_scoping_parameter.ml --scope=static
+210
+[PASS] expected: 210
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/10_scoping_parameter.ml --scope=dynamic
+20
+[PASS] expected: 20
+
+=== tests/own/11_scoping_function.ml
+# The function step is redefined after twice has been defined.
+# Static: twice uses the first step. Dynamic: twice uses the second step.
+# expect ast: (fun step x (+ x 1) (fun twice x (call step (call step x)) (fun step x (* x 10) (call twice 3))))
+# expect check: OK
+# expect static: 5
+# expect dynamic: 300
+let fun step(x) = x + 1 in
+let fun twice(x) = step(step(x)) in
+let fun step(x) = x * 10 in
+twice(3)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/11_scoping_function.ml
+(fun step x (+ x 1) (fun twice x (call step (call step x)) (fun step x (* x 10) (call twice 3))))
+[PASS] expected: (fun step x (+ x 1) (fun twice x (call step (call step x)) (fun step x (* x 10) (call twice 3))))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/11_scoping_function.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/11_scoping_function.ml --scope=static
+5
+[PASS] expected: 5
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/11_scoping_function.ml --scope=dynamic
+300
+[PASS] expected: 300
+
+=== tests/own/12_runtime_error_division.ml
+# Type-correct, but the divisor is 0 when share(4) is called
+# expect ast: (fun share n (/ 100 (- n 4)) (call share 4))
+# expect check: OK
+# expect static: RUNTIME ERROR: division by zero
+# expect dynamic: RUNTIME ERROR: division by zero
+let fun share(n) = 100 / (n - 4) in
+share(4)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/12_runtime_error_division.ml
+(fun share n (/ 100 (- n 4)) (call share 4))
+[PASS] expected: (fun share n (/ 100 (- n 4)) (call share 4))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/12_runtime_error_division.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/12_runtime_error_division.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/12_runtime_error_division.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+=== tests/own/13_dynamic_type_mismatch.ml
+# The type checker follows static scoping, where f uses x = 1.
+# Under dynamic scoping f finds x = true, so n + x fails at run time.
+# expect ast: (let x 1 (fun f n (+ n x) (let x true (call f 1))))
+# expect check: OK
+# expect static: 2
+# expect dynamic: RUNTIME ERROR: '+' needs an int, found a bool
+let x = 1 in
+let fun f(n) = n + x in
+let x = true in
+f(1)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/own/13_dynamic_type_mismatch.ml
+(let x 1 (fun f n (+ n x) (let x true (call f 1))))
+[PASS] expected: (let x 1 (fun f n (+ n x) (let x true (call f 1))))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/own/13_dynamic_type_mismatch.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/13_dynamic_type_mismatch.ml --scope=static
+2
+[PASS] expected: 2
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/own/13_dynamic_type_mismatch.ml --scope=dynamic
+RUNTIME ERROR: '+' needs an int, found a bool
+[PASS] expected: RUNTIME ERROR: '+' needs an int, found a bool
+
+=== tests/public/01_arithmetic.ml
+# Precedence of + - * / and a single ^
+# expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+# expect check: OK
+# expect static: 17
+# expect dynamic: 17
+1 + 2 * 3 ^ 2 - 8 / 4
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/public/01_arithmetic.ml
+(- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+[PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/public/01_arithmetic.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/01_arithmetic.ml --scope=static
+17
+[PASS] expected: 17
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/01_arithmetic.ml --scope=dynamic
+17
+[PASS] expected: 17
+
+=== tests/public/02_let_if.ml
+# let, if, comparison and boolean operators
+# expect ast: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+# expect check: OK
+# expect static: 10
+# expect dynamic: 10
+let x = 5 in
+if x < 10 and not (x == 3) then x * 2 else 0
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/public/02_let_if.ml
+(let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+[PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/public/02_let_if.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/02_let_if.ml --scope=static
+10
+[PASS] expected: 10
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/02_let_if.ml --scope=dynamic
+10
+[PASS] expected: 10
+
+=== tests/public/03_scoping.ml
+# Static vs dynamic scoping (the example in the assignment brief)
+# expect ast: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+# expect check: OK
+# expect static: 7
+# expect dynamic: 0
+let rate = 3 in
+let fun scale(n) = n * rate in
+let rate = 10 in
+if scale(2) < 10 and not (rate == 0)
+then scale(2) + 1
+else 0
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/public/03_scoping.ml
+(let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+[PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/public/03_scoping.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/03_scoping.ml --scope=static
+7
+[PASS] expected: 7
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py run tests/public/03_scoping.ml --scope=dynamic
+0
+[PASS] expected: 0
+
+=== tests/public/04_type_error.ml
+# Branches of an if have different types
+# expect ast: (if (< 1 2) 3 false)
+# expect check: TYPE ERROR
+if 1 < 2 then 3 else false
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/public/04_type_error.ml
+(if (< 1 2) 3 false)
+[PASS] expected: (if (< 1 2) 3 false)
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py check tests/public/04_type_error.ml
+TYPE ERROR: branches of 'if' have different types: int and bool
+[PASS] expected: TYPE ERROR
+
+=== tests/public/05_parse_error.ml
+# Missing 'in' after the let binding
+# expect ast: PARSE ERROR at 3:11
+let x = 3 x + 1
+
+$ /Library/Frameworks/Python.framework/Versions/3.15/bin/python3 minilang.py ast tests/public/05_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR at 3:11
+
+55/55 passed
